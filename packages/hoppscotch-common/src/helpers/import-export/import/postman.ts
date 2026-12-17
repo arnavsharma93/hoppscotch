@@ -337,9 +337,76 @@ const getHoppReqAuth = (
       getVariableValue(auth.oauth2, "clientSecret") ?? ""
     )
 
+    // Postman stores the grant type as `grant_type`, defaulting to authorization code
+    const grantType = getVariableValue(auth.oauth2, "grant_type")
+
+    if (grantType === "client_credentials") {
+      return {
+        authType: "oauth-2",
+        authActive: true,
+        grantTypeInfo: {
+          grantType: "CLIENT_CREDENTIALS",
+          authEndpoint: accessTokenURL,
+          clientID: clientId,
+          clientSecret: clientSecret,
+          scopes: scope,
+          token: token,
+          clientAuthentication:
+            getVariableValue(auth.oauth2, "client_authentication") === "header"
+              ? "AS_BASIC_AUTH_HEADERS"
+              : "IN_BODY",
+          tokenRequestParams: [],
+          refreshRequestParams: [],
+        },
+        addTo: "HEADERS",
+      }
+    }
+
+    if (grantType === "password_credentials") {
+      return {
+        authType: "oauth-2",
+        authActive: true,
+        grantTypeInfo: {
+          grantType: "PASSWORD",
+          authEndpoint: accessTokenURL,
+          clientID: clientId,
+          clientSecret: clientSecret,
+          scopes: scope,
+          username: replacePMVarTemplating(
+            getVariableValue(auth.oauth2, "username") ?? ""
+          ),
+          password: replacePMVarTemplating(
+            getVariableValue(auth.oauth2, "password") ?? ""
+          ),
+          token: token,
+          tokenRequestParams: [],
+          refreshRequestParams: [],
+        },
+        addTo: "HEADERS",
+      }
+    }
+
+    if (grantType === "implicit") {
+      return {
+        authType: "oauth-2",
+        authActive: true,
+        grantTypeInfo: {
+          grantType: "IMPLICIT",
+          authEndpoint: authURL,
+          clientID: clientId,
+          scopes: scope,
+          token: token,
+          authRequestParams: [],
+          refreshRequestParams: [],
+        },
+        addTo: "HEADERS",
+      }
+    }
+
     // Check for PKCE settings
     const usePkce = getVariableValue(auth.oauth2, "usePkce")
-    const isPKCE = usePkce === "true"
+    const isPKCE =
+      usePkce === "true" || grantType === "authorization_code_with_pkce"
 
     // Get challenge algorithm, default to S256 if PKCE is enabled but no algorithm specified
     const challengeAlgorithm = getVariableValue(
