@@ -30,6 +30,55 @@ const postmanCollectionWithArrayHeader = JSON.stringify({
   ],
 })
 
+const postmanCollectionWithSameNameExamples = JSON.stringify({
+  info: {
+    name: "Examples Demo",
+    schema:
+      "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  },
+  item: [
+    {
+      name: "Examples request",
+      request: { method: "GET", url: "https://echo.hoppscotch.io/ex" },
+      response: [
+        {
+          name: "Success",
+          originalRequest: {
+            method: "GET",
+            url: "https://echo.hoppscotch.io/ex?page=1",
+          },
+          status: "OK",
+          code: 200,
+          header: [],
+          body: '{"page":1}',
+        },
+        {
+          name: "Success",
+          originalRequest: {
+            method: "GET",
+            url: "https://echo.hoppscotch.io/ex?page=2",
+          },
+          status: "OK",
+          code: 200,
+          header: [],
+          body: '{"page":2}',
+        },
+        {
+          name: "Success",
+          originalRequest: {
+            method: "GET",
+            url: "https://echo.hoppscotch.io/ex?page=3",
+          },
+          status: "OK",
+          code: 200,
+          header: [],
+          body: '{"page":3}',
+        },
+      ],
+    },
+  ],
+})
+
 describe("Postman importer", () => {
   it("coerces array header values instead of crashing during import", async () => {
     const result = await hoppPostmanImporter([
@@ -56,5 +105,27 @@ describe("Postman importer", () => {
         }),
       ])
     )
+  })
+
+  it("keeps every example when several share the same name", async () => {
+    const result = await hoppPostmanImporter([
+      postmanCollectionWithSameNameExamples,
+    ])()
+
+    if (E.isLeft(result)) {
+      throw new Error("Expected Postman import to succeed")
+    }
+
+    const responses = result.right[0].requests[0].responses
+
+    expect(Object.keys(responses)).toEqual([
+      "Success",
+      "Success (2)",
+      "Success (3)",
+    ])
+    expect(responses["Success"].body).toBe('{"page":1}')
+    expect(responses["Success (2)"].name).toBe("Success (2)")
+    expect(responses["Success (2)"].body).toBe('{"page":2}')
+    expect(responses["Success (3)"].body).toBe('{"page":3}')
   })
 })

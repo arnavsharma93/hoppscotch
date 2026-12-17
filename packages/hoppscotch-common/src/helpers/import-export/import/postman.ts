@@ -224,15 +224,32 @@ const getHoppResponseBody = (
   return ""
 }
 
+// Postman allows several examples with the same name, but Hoppscotch keys
+// examples by name, so later duplicates get a numbered suffix instead of
+// replacing the earlier ones.
+const getUniqueResponseName = (name: string, usedNames: Set<string>) => {
+  if (!usedNames.has(name)) return name
+
+  let suffix = 2
+  while (usedNames.has(`${name} (${suffix})`)) suffix++
+
+  return `${name} (${suffix})`
+}
+
 const getHoppResponses = (
   responses: Item["responses"]
 ): HoppRESTRequestResponses => {
+  const usedNames = new Set<string>()
+
   return Object.fromEntries(
     pipe(
       responses.all(),
       A.map((response) => {
+        const name = getUniqueResponseName(response.name, usedNames)
+        usedNames.add(name)
+
         const res = {
-          name: response.name,
+          name,
           status: response.status,
           body: getHoppResponseBody(response.body),
           headers: getHoppReqHeaders(response.headers),
@@ -257,7 +274,7 @@ const getHoppResponses = (
             ),
           }),
         }
-        return [response.name, res]
+        return [name, res]
       })
     )
   )
